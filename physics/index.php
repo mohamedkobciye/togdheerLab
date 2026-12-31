@@ -121,7 +121,8 @@ include_once '../includes/header.php';
     </div>
 </div>
 
-<script src="/togdheerLab/assets/vendor/chart.js"></script>
+<script src="<?php echo BASE; ?>/assets/vendor/chart.js"></script>
+<script src="<?php echo BASE; ?>/assets/js/circuit_solver.js?v=1"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('physicsCanvas');
@@ -1298,11 +1299,11 @@ document.addEventListener('DOMContentLoaded', () => {
             <button id="cb-run"     style="background:linear-gradient(135deg,#1558A0,#3b82f6);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:13px;">▶ Run Circuit</button>
             <button id="cb-clear"   style="background:#2a1a1a;color:#dc3545;border:1px solid #dc354533;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:13px;">🗑 Clear All</button>
             <button id="cb-example" style="background:#1a1a2a;color:#3a8aff;border:1px solid #3a8aff33;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:13px;">📋 Load Example</button>
-            <div id="cb-status" style="margin-left:auto;background:#0a1024;border:1px solid #1558A044;border-radius:6px;padding:4px 12px;color:#1558A0;font-size:12px;font-weight:600;">Select a component to place</div>`;
+            <div id="cb-status" style="flex:1 0 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#0a1024;border:1px solid #1558A044;border-radius:6px;padding:4px 12px;color:#9cc8ff;font-size:12px;font-weight:600;">Select a component to place</div>`;
 
         const gc = document.createElement('canvas');
         gc.id='cb-canvas';
-        gc.style.cssText='flex:1;cursor:crosshair;display:block;width:100%;';
+        gc.style.cssText='flex:none;cursor:crosshair;display:block;touch-action:none;';
 
         const infoBar = document.createElement('div');
         infoBar.id='cb-info';
@@ -1397,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Wires
             wires.forEach(w=>{
                 const live=Math.abs(w.current||0)>0.00001;
-                gctx.strokeStyle=live?`rgba(255,200,50,${Math.min(1,0.5+Math.abs(w.current)*3)})`:'#3a5a3a';
+                gctx.strokeStyle=w.short?'#ef4444':live?`rgba(255,200,50,${Math.min(1,0.5+Math.abs(w.current)*3)})`:'#3a5a3a';
                 gctx.lineWidth=live?3.5:2.5;
                 gctx.lineCap='round'; gctx.lineJoin='round';
                 gctx.beginPath();
@@ -1444,7 +1445,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 gctx.fillStyle='#2ecc71';gctx.font='bold 10px Outfit'; gctx.textAlign='center';
                 gctx.fillText(`${c.voltage}V`,0,hh+14);
                 gctx.fillStyle='#fff';gctx.font='10px Outfit';
-                gctx.fillText('+',-25,4); gctx.fillText('−',20,4);
+                gctx.fillText('−',-27,4); gctx.fillText('+',27,4);
             } else if(c.type==='lamp'){
                 const br=c.brightness||0;
                 if(br>0.05){gctx.shadowColor='#ffc107';gctx.shadowBlur=10+br*35;}
@@ -1476,12 +1477,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 gctx.strokeStyle=c.color; gctx.lineWidth=2.5;
                 gctx.beginPath(); gctx.arc(0,0,16,0,Math.PI*2); gctx.stroke();
                 gctx.fillStyle=c.color; gctx.font='bold 13px Outfit'; gctx.textAlign='center'; gctx.fillText('A',0,5);
-                if(c.measuredI){ gctx.fillStyle='#fff';gctx.font='8px Outfit';gctx.fillText(`${c.measuredI.toFixed(3)}A`,0,hh+14); }
+                if(running){ gctx.fillStyle='#fff';gctx.font='8px Outfit';gctx.fillText(`${c.measuredI.toFixed(3)}A`,0,hh+14); }
             } else if(c.type==='voltmeter'){
                 gctx.strokeStyle=c.color; gctx.lineWidth=2.5;
                 gctx.beginPath(); gctx.arc(0,0,16,0,Math.PI*2); gctx.stroke();
                 gctx.fillStyle=c.color; gctx.font='bold 13px Outfit'; gctx.textAlign='center'; gctx.fillText('V',0,5);
-                if(c.measuredV){ gctx.fillStyle='#fff';gctx.font='8px Outfit';gctx.fillText(`${c.measuredV.toFixed(2)}V`,0,hh+14); }
+                if(running){ gctx.fillStyle='#fff';gctx.font='8px Outfit';gctx.fillText(`${c.measuredV.toFixed(2)}V`,0,hh+14); }
             }
 
             // Terminals
@@ -1494,7 +1495,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // ---- Events ----
-        gc.addEventListener('mousedown', e=>{
+        gc.addEventListener('pointerdown', e=>{
             const rect=gc.getBoundingClientRect();
             const mx=e.clientX-rect.left, my=e.clientY-rect.top;
 
@@ -1512,18 +1513,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     wireStart=null;
                 }
-                draw(); return;
+                changed(); return;
             }
 
             if(deleteMode){
                 const c=hitComp(mx,my);
-                if(c){ wires=wires.filter(w=>w.c1!==c.id&&w.c2!==c.id); components=components.filter(x=>x!==c); setStatus(`Deleted ${c.label}.`); draw(); return; }
+                if(c){ wires=wires.filter(w=>w.c1!==c.id&&w.c2!==c.id); components=components.filter(x=>x!==c); setStatus(`Deleted ${c.label}.`); changed(); return; }
                 const w=hitWire(mx,my);
-                if(w){ wires=wires.filter(x=>x!==w); setStatus('Wire deleted.'); draw(); return; }
+                if(w){ wires=wires.filter(x=>x!==w); setStatus('Wire deleted.'); changed(); return; }
                 return;
             }
 
-            if(selectedType&&COMP_DEFS[selectedType]){
+            // A click on a part uses that part. Only an empty place gets a new one.
+            if(selectedType&&COMP_DEFS[selectedType]&&!hitComp(mx,my)){
                 const sx=snap(mx),sy=snap(my);
                 components.push(mkComp(selectedType,sx,sy));
                 setStatus(`Placed ${COMP_DEFS[selectedType].label}. Keep placing or switch to Wire mode to connect.`);
@@ -1531,17 +1533,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const c=hitComp(mx,my);
-            if(c&&c.type==='switch'){ c.closed=!c.closed; setStatus(`Switch ${c.closed?'CLOSED ✓':'OPEN ✗'}`); draw(); return; }
+            if(c&&c.type==='switch'){ c.closed=!c.closed; setStatus(`Switch ${c.closed?'CLOSED ✓':'OPEN ✗'}`); changed(); return; }
             if(c){ dragging=c; dragOffX=mx-c.x; dragOffY=my-c.y; }
         });
 
-        gc.addEventListener('mousemove', e=>{
+        gc.addEventListener('pointermove', e=>{
             const rect=gc.getBoundingClientRect();
             mouseX=e.clientX-rect.left; mouseY=e.clientY-rect.top;
             hoverComp=hitComp(mouseX,mouseY);
             if(dragging){
-                dragging.x=snap(mouseX-dragOffX+GRID/2);
-                dragging.y=snap(mouseY-dragOffY+GRID/2);
+                dragging.x=snap(mouseX-dragOffX);
+                dragging.y=snap(mouseY-dragOffY);
                 wires.forEach(w=>{
                     if(w.c1===dragging.id){const t=terminals(dragging).find(t=>t.id===w.t1);if(t){w.x1=t.x;w.y1=t.y;}}
                     if(w.c2===dragging.id){const t=terminals(dragging).find(t=>t.id===w.t2);if(t){w.x2=t.x;w.y2=t.y;}}
@@ -1550,89 +1552,55 @@ document.addEventListener('DOMContentLoaded', () => {
             draw();
         });
 
-        gc.addEventListener('mouseup',()=>{ dragging=null; });
-        gc.addEventListener('mouseleave',()=>{ dragging=null; mouseX=0; mouseY=0; draw(); });
+        gc.addEventListener('pointerup',()=>{ dragging=null; });
+        gc.addEventListener('pointerleave',()=>{ dragging=null; mouseX=0; mouseY=0; draw(); });
 
         // ---- Circuit analysis ----
+        let running=false;
+        const KIND={battery:'battery',lamp:'load',resistor:'load',switch:'switch',ammeter:'ammeter',voltmeter:'voltmeter'};
         function runCircuit(){
-            wires.forEach(w=>w.current=0);
-            components.forEach(c=>{c.current=0;c.brightness=0;c.measuredI=0;c.measuredV=0;});
-
-            const batteries=components.filter(c=>c.type==='battery');
-            if(!batteries.length){ setStatus('⚠️ No battery found!'); return; }
-
-            const cMap={};
-            components.forEach(c=>cMap[c.id]=c);
-
-            // Build adjacency graph
-            const adj={};
-            const edge=(a,b)=>{if(!adj[a])adj[a]=[];adj[a].push(b);};
-
+            running=true;
+            // The calculation itself is in assets/js/circuit_solver.js
+            const res=solveCircuit(
+                components.map(c=>({id:c.id,kind:KIND[c.type],a:c.id+'_L',b:c.id+'_R',volts:c.voltage,ohms:c.res,closed:c.closed})),
+                wires.map(w=>({id:w.id,a:w.c1+'_'+w.t1,b:w.c2+'_'+w.t2})));
+            const ok=res.state==='ok', short=res.state==='short';
             components.forEach(c=>{
-                if(c.type==='switch'&&!c.closed) return;
-                edge(`${c.id}_L`,`${c.id}_R`);
-                edge(`${c.id}_R`,`${c.id}_L`);
+                const p=res.part[c.id];
+                c.current=c.measuredI=short?0:p.amps;
+                c.measuredV=short?0:p.volts;
+                c.brightness=ok&&c.type==='lamp'&&res.volts>0?Math.min(1,(p.volts/res.volts)**2):0;
             });
-            wires.forEach(w=>{
-                edge(`${w.c1}_${w.t1}`,`${w.c2}_${w.t2}`);
-                edge(`${w.c2}_${w.t2}`,`${w.c1}_${w.t1}`);
-            });
-
-            let anyLive=false;
-            batteries.forEach(bat=>{
-                const start=`${bat.id}_R`, end=`${bat.id}_L`;
-                const visited=new Set([start]);
-                const queue=[[start,[]]];
-                let path=null;
-                while(queue.length&&!path){
-                    const [node,p]=queue.shift();
-                    for(const nb of (adj[node]||[])){
-                        if(nb===end&&p.length>0){path=[...p,nb];break;}
-                        if(!visited.has(nb)){visited.add(nb);queue.push([nb,[...p,nb]]);}
-                    }
-                }
-                if(!path){ setStatus('⚠️ Open circuit — check connections and switch states.'); return; }
-                anyLive=true;
-
-                const compIds=new Set(path.map(n=>parseInt(n.split('_')[0])).filter(id=>id!==bat.id));
-                let totalR=0;
-                compIds.forEach(id=>{
-                    const c=cMap[id];
-                    if(c) totalR+=(c.res||0.001);
-                });
-                if(totalR<=0) totalR=0.001;
-                const I=bat.voltage/totalR, P=bat.voltage*I;
-
-                compIds.forEach(id=>{
-                    const c=cMap[id]; if(!c)return;
-                    c.current=I; c.measuredI=I;
-                    c.measuredV=I*(c.res||0.001);
-                    if(c.type==='lamp'){ const maxP=(bat.voltage*bat.voltage)/(c.res||100); c.brightness=Math.min(1,I*I*(c.res||100)/maxP); }
-                });
-                wires.forEach(w=>{
-                    const n1=`${w.c1}_${w.t1}`, n2=`${w.c2}_${w.t2}`;
-                    if(path.includes(n1)||path.includes(n2)) w.current=I;
-                });
-
-                setStatus(`✅ Circuit LIVE!`);
-                infoBar.innerHTML=`
-                    <span>🔋 V = <b style="color:#2ecc71">${bat.voltage}V</b></span>
-                    <span>⚡ I = <b style="color:#0dcaf0">${I.toFixed(4)} A</b></span>
-                    <span>⚙️ R = <b style="color:#ff6b6b">${totalR.toFixed(1)} Ω</b></span>
-                    <span>⚡ P = <b style="color:#ffc107">${P.toFixed(3)} W</b></span>
-                    ${Array.from(compIds).filter(id=>cMap[id]?.type==='lamp').map(id=>{const l=cMap[id];return `<span>💡 Lamp: <b style="color:#ffc107">${(l.brightness*100).toFixed(0)}%</b></span>`;}).join('')}
-                    ${Array.from(compIds).filter(id=>cMap[id]?.type==='ammeter').map(id=>{const a=cMap[id];return `<span>🔵 A: <b style="color:#0dcaf0">${a.measuredI.toFixed(4)} A</b></span>`;}).join('')}`;
-            });
-            if(!anyLive) setStatus('⚠️ Open circuit — add a wire to complete the loop.');
+            wires.forEach(w=>{ w.current=res.link[w.id]; w.short=short&&w.current>200; });
+            if(!ok){
+                setStatus('⚠️ '+res.reason+'.');
+                infoBar.innerHTML=`<span>${res.reason}.</span>`;
+                draw(); return;
+            }
+            setStatus(`✅ Circuit LIVE! ${res.type}`);
+            const each=(type,html)=>components.filter(c=>c.type===type).map(html).join('');
+            infoBar.innerHTML=`
+                <span>🔋 V = <b style="color:#2ecc71">${res.volts.toFixed(2)} V</b></span>
+                <span>⚡ I = <b style="color:#0dcaf0">${res.amps.toFixed(4)} A</b></span>
+                <span>⚙️ R = <b style="color:#ff6b6b">${res.ohms.toFixed(1)} Ω</b></span>
+                <span>⚡ P = <b style="color:#ffc107">${(res.volts*res.amps).toFixed(3)} W</b></span>
+                ${each('lamp',l=>`<span>💡 Lamp: <b style="color:#ffc107">${(l.brightness*100).toFixed(0)}%</b></span>`)}
+                ${each('ammeter',a=>`<span>🔵 A: <b style="color:#0dcaf0">${a.measuredI.toFixed(4)} A</b></span>`)}
+                ${each('voltmeter',v=>`<span>🟡 V: <b style="color:#ffea00">${v.measuredV.toFixed(2)} V</b></span>`)}`;
             draw();
+        }
+        // While the circuit is running, every change is calculated again
+        function changed(){ if(running) runCircuit(); else draw(); }
+        function resetRun(){
+            running=false;
+            infoBar.innerHTML='<span>Build a circuit and press ▶ Run to analyse it.</span>';
         }
 
         // ---- Toolbar ----
         document.getElementById('cb-run').onclick=runCircuit;
 
         document.getElementById('cb-clear').onclick=()=>{
-            components=[];wires=[];wireStart=null;
-            infoBar.innerHTML='<span>Build a circuit and press ▶ Run to analyse it.</span>';
+            components=[];wires=[];wireStart=null;resetRun();
             setStatus('Canvas cleared.');draw();
         };
 
@@ -1650,7 +1618,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             mkW(bat,'R',sw,'L'); mkW(sw,'R',r1,'L'); mkW(r1,'R',lmp,'R'); mkW(lmp,'L',am,'R'); mkW(am,'L',bat,'L');
             setStatus('📋 Example loaded! Press ▶ Run.');
-            infoBar.innerHTML='<span>Build a circuit and press ▶ Run to analyse it.</span>';
+            resetRun();
             draw();
         };
 
@@ -1685,10 +1653,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if(!c) return;
             if(c.type==='battery'){
                 const v=parseFloat(prompt(`Set battery voltage (1.5–24 V):`, c.voltage));
-                if(!isNaN(v)&&v>=1.5&&v<=24){c.voltage=+v.toFixed(1); draw();}
+                if(!isNaN(v)&&v>=1.5&&v<=24){c.voltage=+v.toFixed(1); changed();}
             } else if(c.type==='resistor'||c.type==='lamp'){
                 const r=parseFloat(prompt(`Set resistance (Ω):`,c.res));
-                if(!isNaN(r)&&r>0){c.res=+r.toFixed(0); draw();}
+                if(!isNaN(r)&&r>0){c.res=Math.max(1,Math.round(r)); changed();}
             }
         });
 

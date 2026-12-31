@@ -111,6 +111,7 @@ include_once '../includes/header.php';
     display: grid;
     grid-template-columns: 200px 1fr 250px;
     height: calc(100vh - 115px);
+    min-height: 560px;
     gap: 0;
 }
 
@@ -196,6 +197,8 @@ include_once '../includes/header.php';
     width: 100%;
     height: 100%;
     cursor: default;
+    touch-action: none; /* a finger moves the part, not the page */
+    user-select: none;
 }
 
 .canvas-hint {
@@ -477,10 +480,10 @@ include_once '../includes/header.php';
     .panel-section { flex: 1; min-width: 160px; }
 }
 @media (max-width: 600px) {
-    .builder-layout { grid-template-columns: 1fr; }
+    .builder-layout { grid-template-columns: 1fr; grid-template-rows: auto 460px auto; height: auto; }
     .component-palette { display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 8px; gap: 8px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
     .palette-item { min-width: 80px; margin-bottom: 0; }
-    .info-panel { display: none; }
+    .info-panel { max-height: none; }
 }
 </style>
 
@@ -514,11 +517,29 @@ include_once '../includes/header.php';
             <button class="btn-circuit danger" onclick="clearAll()" title="Clear the whole canvas">
                 <i class="bi bi-trash3-fill"></i> Clear
             </button>
-            <a href="/togdheerLab/physics/index.php" class="btn-circuit">
+            <a href="<?php echo BASE; ?>/physics/index.php" class="btn-circuit">
                 <i class="bi bi-arrow-left"></i> Back
             </a>
         </div>
     </div>
+
+    <!-- Template Quick-Start Bar (below header) -->
+<div style="background:#0b1226; border-bottom:1px solid rgba(255,255,255,0.07); padding:8px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <span style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:1px; font-weight:600;">Quick Templates:</span>
+    <button class="btn-circuit" onclick="loadSeriesTemplate()">
+        <i class="bi bi-arrow-right"></i> Series Circuit
+    </button>
+    <button class="btn-circuit" onclick="loadParallelTemplate()">
+        <i class="bi bi-diagram-3"></i> Parallel Circuit
+    </button>
+    <span style="font-size:0.65rem; color:#94a3b8; margin-left:auto;">
+        Shortcuts: <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">W</kbd> Wire &nbsp;
+        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">S</kbd> Select &nbsp;
+        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">D</kbd> Delete &nbsp;
+        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">R</kbd> Run &nbsp;
+        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">Del</kbd> Remove Selected
+    </span>
+</div>
 
     <!-- Main Builder Layout -->
     <div class="builder-layout">
@@ -532,8 +553,8 @@ include_once '../includes/header.php';
                     <rect x="5" y="15" width="55" height="20" rx="3" fill="#2d3748" stroke="#e2e8f0" stroke-width="2"/>
                     <rect x="60" y="19" width="8" height="12" rx="2" fill="#e2e8f0"/>
                     <!-- + and - -->
-                    <text x="20" y="29" fill="#ef4444" font-size="14" font-weight="bold" text-anchor="middle">+</text>
-                    <text x="44" y="29" fill="#3b82f6" font-size="14" font-weight="bold" text-anchor="middle">−</text>
+                    <text x="20" y="29" fill="#3b82f6" font-size="14" font-weight="bold" text-anchor="middle">−</text>
+                    <text x="44" y="29" fill="#ef4444" font-size="14" font-weight="bold" text-anchor="middle">+</text>
                     <!-- Terminals -->
                     <line x1="0" y1="25" x2="5" y2="25" stroke="#e2e8f0" stroke-width="2.5"/>
                     <line x1="68" y1="25" x2="75" y2="25" stroke="#e2e8f0" stroke-width="2.5"/>
@@ -689,7 +710,7 @@ include_once '../includes/header.php';
                 <div class="panel-section-title">📖 How To Use</div>
                 <div class="instruction-step">
                     <span class="step-num">1</span>
-                    <span>Drag components from the left palette onto the canvas.</span>
+                    <span>Drag components from the left palette onto the canvas. On a phone, tap them.</span>
                 </div>
                 <div class="instruction-step">
                     <span class="step-num">2</span>
@@ -757,6 +778,7 @@ include_once '../includes/header.php';
 <!-- Toast -->
 <div class="toast-msg" id="toastMsg"></div>
 
+<script src="<?php echo BASE; ?>/assets/js/circuit_solver.js?v=1"></script>
 <script>
 // ==========================================
 // CIRCUIT BUILDER - Full Implementation
@@ -781,6 +803,7 @@ let wireStart = null;
 let isSimulating = false;
 let idCounter = 0;
 let paletteDragType = null;
+let dragMoved = false;
 
 // Component definitions (type → defaults)
 const COMP_DEFS = {
@@ -806,7 +829,7 @@ function setMode(m) {
     if (m !== 'select') deselectAll();
     // Highlight nodes in wire mode
     renderNodeHighlights();
-    showToast(m === 'wire' ? '🔌 Wire mode: click a terminal to start drawing' :
+    cbToast(m === 'wire' ? '🔌 Wire mode: click a terminal to start drawing' :
               m === 'delete' ? '🗑️ Delete mode: click a component or wire to remove' :
               '👆 Select mode: click and drag components');
 }
@@ -828,7 +851,7 @@ function snapToGrid(v, g = 15) {
 
 function newId() { return 'c' + (++idCounter); }
 
-function showToast(msg, dur = 2200) {
+function cbToast(msg, dur = 2200) {
     const t = document.getElementById('toastMsg');
     t.textContent = msg;
     t.classList.add('show');
@@ -864,8 +887,13 @@ function addComponent(type, x, y) {
     if (!def) return;
     // Default position if not given
     if (x === undefined) {
-        x = snapToGrid(100 + Math.random() * 300);
-        y = snapToGrid(100 + Math.random() * 200);
+        // The first free place on the canvas
+        const cols = Math.max(1, Math.floor((svg.clientWidth - 20) / 120)), rows = Math.max(1, Math.floor((svg.clientHeight - 40) / 105));
+        for (let i = 0; i < cols * rows + 1; i++) {
+            x = 30 + (i % cols) * 120;
+            y = 45 + (Math.floor(i / cols) % rows) * 105;
+            if (!components.some(c => Math.abs(c.x - x) < 90 && Math.abs(c.y - y) < 75)) break;
+        }
     }
     const comp = {
         id: newId(),
@@ -902,8 +930,8 @@ function getTerminals(comp) {
             ];
         case 'bulb':
             return [
-                { id: comp.id + '_L', x: comp.x,          y: comp.y + comp.h - 6 },
-                { id: comp.id + '_R', x: comp.x + comp.w, y: comp.y + comp.h - 6 }
+                { id: comp.id + '_L', x: comp.x,          y: comp.y + comp.h },
+                { id: comp.id + '_R', x: comp.x + comp.w, y: comp.y + comp.h }
             ];
         case 'switch':
             return [
@@ -961,8 +989,8 @@ function renderComponent(comp) {
             g.innerHTML = `
               <rect x="2" y="${mid.y - 12}" width="${w - 12}" height="24" rx="3" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
               <rect x="${w - 10}" y="${mid.y - 8}" width="10" height="16" rx="2" fill="#64748b" stroke="#94a3b8" stroke-width="1.5"/>
-              <text x="18" y="${mid.y + 5}" fill="#ef4444" font-size="13" font-weight="bold" font-family="sans-serif">+</text>
-              <text x="${w - 30}" y="${mid.y + 5}" fill="#60a5fa" font-size="15" font-weight="bold" font-family="sans-serif">−</text>
+              <text x="12" y="${mid.y + 5}" fill="#60a5fa" font-size="15" font-weight="bold" font-family="sans-serif">−</text>
+              <text x="${w - 28}" y="${mid.y + 5}" fill="#ef4444" font-size="13" font-weight="bold" font-family="sans-serif">+</text>
               <line x1="0" y1="${mid.y}" x2="2" y2="${mid.y}" stroke="#94a3b8" stroke-width="2.5"/>
               <line x1="${w}" y1="${mid.y}" x2="${w + 2}" y2="${mid.y}" stroke="#94a3b8" stroke-width="2.5"/>
               <text x="${mid.x}" y="${h + 12}" fill="#888" font-size="9" text-anchor="middle" font-family="sans-serif">${comp.voltage}V</text>
@@ -975,7 +1003,7 @@ function renderComponent(comp) {
             const glowFilter = comp.lit ? 'filter:url(#glow-yellow)' : '';
             g.innerHTML = `
               <g style="${glowFilter}">
-              <circle cx="${mid.x}" cy="${h * 0.38}" r="${h * 0.32}" fill="${litFill}" fill-opacity="${comp.lit ? 0.25 : 0.15}" stroke="${glassStroke}" stroke-width="2"/>
+              <circle cx="${mid.x}" cy="${h * 0.38}" r="${h * 0.32}" fill="${litFill}" fill-opacity="${comp.lit ? Math.min(0.95, 0.2 + Math.sqrt(comp.power || 0) * 0.28).toFixed(2) : 0.15}" stroke="${glassStroke}" stroke-width="2"/>
               <path d="M${mid.x - 9} ${h*0.38} Q${mid.x - 4} ${h*0.24} ${mid.x} ${h*0.38} Q${mid.x + 4} ${h*0.52} ${mid.x + 9} ${h*0.38}" stroke="${comp.lit ? '#fde68a' : '#fbbf24'}" stroke-width="2" fill="none"/>
               </g>
               <rect x="${mid.x - 10}" y="${h*0.67}" width="20" height="11" rx="1" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
@@ -1006,7 +1034,7 @@ function renderComponent(comp) {
             swHit.setAttribute('fill', 'transparent');
             swHit.style.cursor = 'pointer';
             swHit.addEventListener('click', (e) => {
-                if (mode === 'select') { e.stopPropagation(); toggleSwitch(comp.id); }
+                if (mode === 'select') { e.stopPropagation(); if (!dragMoved) toggleSwitch(comp.id); }
             });
             g.appendChild(swHit);
             break;
@@ -1027,7 +1055,7 @@ function renderComponent(comp) {
               <text x="${mid.x}" y="${mid.y + 5}" fill="#60a5fa" font-size="15" font-weight="bold" text-anchor="middle" font-family="sans-serif">A</text>
               <line x1="0" y1="${mid.y}" x2="5" y2="${mid.y}" stroke="#94a3b8" stroke-width="2.5"/>
               <line x1="${w - 5}" y1="${mid.y}" x2="${w}" y2="${mid.y}" stroke="#94a3b8" stroke-width="2.5"/>
-              <text x="${mid.x}" y="${h + 12}" fill="#60a5fa" font-size="9" text-anchor="middle" font-family="sans-serif">${isSimulating ? (comp.current || 0).toFixed(2) + 'A' : '—'}</text>
+              <text x="${mid.x}" y="${h + 12}" fill="#60a5fa" font-size="9" text-anchor="middle" font-family="sans-serif">${isSimulating ? (comp.current || 0).toFixed(3) + ' A' : '—'}</text>
             `;
             break;
 
@@ -1037,7 +1065,7 @@ function renderComponent(comp) {
               <text x="${mid.x}" y="${mid.y + 5}" fill="#c084fc" font-size="15" font-weight="bold" text-anchor="middle" font-family="sans-serif">V</text>
               <line x1="0" y1="${mid.y}" x2="5" y2="${mid.y}" stroke="#94a3b8" stroke-width="2.5"/>
               <line x1="${w - 5}" y1="${mid.y}" x2="${w}" y2="${mid.y}" stroke="#94a3b8" stroke-width="2.5"/>
-              <text x="${mid.x}" y="${h + 12}" fill="#c084fc" font-size="9" text-anchor="middle" font-family="sans-serif">${isSimulating ? (comp.voltage || 0).toFixed(2) + 'V' : '—'}</text>
+              <text x="${mid.x}" y="${h + 12}" fill="#c084fc" font-size="9" text-anchor="middle" font-family="sans-serif">${isSimulating ? (comp.voltage || 0).toFixed(2) + ' V' : '—'}</text>
             `;
             break;
     }
@@ -1071,7 +1099,7 @@ function renderComponent(comp) {
     g.appendChild(selRect);
 
     // Interaction
-    g.addEventListener('mousedown', (e) => onCompMouseDown(e, comp.id));
+    g.addEventListener('pointerdown', (e) => onCompMouseDown(e, comp.id));
     g.addEventListener('click', (e) => onCompClick(e, comp.id));
 
     compLayer.appendChild(g);
@@ -1097,7 +1125,7 @@ function renderWire(wire) {
     el.id = 'wire_' + wire.id;
     el.setAttribute('x1', wire.x1); el.setAttribute('y1', wire.y1);
     el.setAttribute('x2', wire.x2); el.setAttribute('y2', wire.y2);
-    el.setAttribute('stroke', isSimulating && wire.live ? '#34d399' : '#475569');
+    el.setAttribute('stroke', isSimulating && wire.short ? '#ef4444' : isSimulating && wire.live ? '#34d399' : '#475569');
     el.setAttribute('stroke-width', '2.5');
     el.setAttribute('stroke-linecap', 'round');
     if (isSimulating && wire.live) {
@@ -1105,6 +1133,7 @@ function renderWire(wire) {
         el.classList.add('current-flow');
         el.setAttribute('marker-mid', 'url(#arrowhead)');
     }
+    el.setAttribute('pointer-events', 'none'); // clicks go to the wide line below it
     // Wider invisible hit area for clicking
     const hit = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     hit.setAttribute('x1', wire.x1); hit.setAttribute('y1', wire.y1);
@@ -1144,7 +1173,9 @@ function renderNodeHighlights() {
 function onCompMouseDown(e, id) {
     if (mode !== 'select') return;
     e.stopPropagation();
+    // Do not redraw here: replacing the part under the pointer would lose the click
     selectComp(id);
+    dragMoved = false;
     const comp = components.find(c => c.id === id);
     if (!comp) return;
     const pt = getSVGPoint(e);
@@ -1163,8 +1194,12 @@ function onCompClick(e, id) {
 }
 
 function selectComp(id) {
+    if (selectedComp === id) return;
+    const old = document.getElementById('sel_' + selectedComp);
+    if (old) old.setAttribute('stroke', 'none');
     selectedComp = id;
-    rerenderAll();
+    const now = document.getElementById('sel_' + id);
+    if (now) now.setAttribute('stroke', '#34d399');
     showProperties(id);
 }
 
@@ -1177,11 +1212,17 @@ function deselectAll() {
 function toggleSwitch(id) {
     const comp = components.find(c => c.id === id);
     if (!comp) return;
-    comp.closed = !comp.closed;
-    comp.label = 'Switch';
+    setSwitch(id, !comp.closed);
+}
+
+function setSwitch(id, closed) {
+    const comp = components.find(c => c.id === id);
+    if (!comp || comp.closed === closed) return;
+    comp.closed = closed;
     renderComponent(comp);
+    if (selectedComp === id) showProperties(id);
     if (isSimulating) runSimulation();
-    showToast(comp.closed ? '🟢 Switch CLOSED' : '🔴 Switch OPEN');
+    cbToast(comp.closed ? '🟢 Switch CLOSED' : '🔴 Switch OPEN');
 }
 
 // ==========================================
@@ -1220,8 +1261,8 @@ function showProperties(id) {
     } else if (comp.type === 'switch') {
         html = `
           <div style="display:flex;gap:8px;margin-bottom:8px;">
-            <button class="btn-circuit ${comp.closed ? '' : 'active'}" onclick="updateProp('${id}','closed',false);toggleSwitch('${id}')">Open</button>
-            <button class="btn-circuit ${comp.closed ? 'active' : ''}" onclick="updateProp('${id}','closed',true);rerenderAll()">Close</button>
+            <button class="btn-circuit ${comp.closed ? '' : 'active'}" onclick="setSwitch('${id}', false)">Open</button>
+            <button class="btn-circuit ${comp.closed ? 'active' : ''}" onclick="setSwitch('${id}', true)">Close</button>
           </div>
           <div class="prop-group">
             <label>Label</label>
@@ -1262,14 +1303,14 @@ function updateProp(id, prop, val) {
 function deleteComponent(id) {
     components = components.filter(c => c.id !== id);
     // Remove connected wires
-    wires = wires.filter(w => !w.fromId.startsWith(id) && !w.toId.startsWith(id));
+    wires = wires.filter(w => w.fromComp !== id && w.toComp !== id);
     selectedComp = null;
     document.getElementById('propContent').innerHTML = '<i class="bi bi-cursor-fill me-1"></i> Click a component to edit its properties.';
     rerenderAll();
     updateCounts();
     updateHint();
     if (isSimulating) runSimulation();
-    showToast('Component deleted');
+    cbToast('Component deleted');
 }
 
 function deleteWire(id) {
@@ -1277,11 +1318,11 @@ function deleteWire(id) {
     renderAllWires();
     updateCounts();
     if (isSimulating) runSimulation();
-    showToast('Wire removed');
+    cbToast('Wire removed');
 }
 
 function clearAll() {
-    if (!confirm('Clear the entire circuit? This cannot be undone.')) return;
+    if (components.length && !confirm('Clear the entire circuit? This cannot be undone.')) return false;
     components = [];
     wires = [];
     selectedComp = null;
@@ -1293,13 +1334,14 @@ function clearAll() {
     updateCounts();
     updateHint();
     document.getElementById('propContent').innerHTML = '<i class="bi bi-cursor-fill me-1"></i> Click a component to edit its properties.';
-    showToast('Canvas cleared');
+    cbToast('Canvas cleared');
+    return true;
 }
 
 // ==========================================
 // WIRE DRAWING (click terminal → click terminal)
 // ==========================================
-svg.addEventListener('mousemove', (e) => {
+svg.addEventListener('pointermove', (e) => {
     if (mode !== 'wire') return;
     const pt = getSVGPoint(e);
     // Snap preview to nearby terminal
@@ -1320,23 +1362,23 @@ svg.addEventListener('click', (e) => {
     const pt = getSVGPoint(e);
     const terminal = findNearestTerminal(pt.x, pt.y);
     if (!terminal) {
-        if (wireStart) { wireStart = null; wirePreview.setAttribute('opacity', '0'); showToast('❌ No terminal found — click closer to a connection point'); }
+        if (wireStart) { wireStart = null; wirePreview.setAttribute('opacity', '0'); cbToast('❌ No terminal found — click closer to a connection point'); }
         return;
     }
     if (!wireStart) {
         wireStart = terminal;
-        showToast('🔗 Terminal selected — now click another terminal to complete the wire');
+        cbToast('🔗 Terminal selected — now click another terminal to complete the wire');
         return;
     }
     // Prevent same terminal or same component connection
-    if (wireStart.id === terminal.id) { showToast('⚠️ Same terminal — select a different one'); return; }
-    if (wireStart.comp.id === terminal.comp.id) { showToast('⚠️ Cannot connect a component to itself'); wireStart = null; wirePreview.setAttribute('opacity', '0'); return; }
+    if (wireStart.id === terminal.id) { cbToast('⚠️ Same terminal — select a different one'); return; }
+    if (wireStart.comp.id === terminal.comp.id) { cbToast('⚠️ Cannot connect a component to itself'); wireStart = null; wirePreview.setAttribute('opacity', '0'); return; }
     // Prevent duplicate wires
     const dup = wires.find(w =>
         (w.fromId === wireStart.id && w.toId === terminal.id) ||
         (w.fromId === terminal.id && w.toId === wireStart.id)
     );
-    if (dup) { showToast('⚠️ Wire already exists'); wireStart = null; wirePreview.setAttribute('opacity', '0'); return; }
+    if (dup) { cbToast('⚠️ Wire already exists'); wireStart = null; wirePreview.setAttribute('opacity', '0'); return; }
 
     // Create wire
     const wire = {
@@ -1353,7 +1395,7 @@ svg.addEventListener('click', (e) => {
     renderWire(wire);
     updateCounts();
     if (isSimulating) runSimulation();
-    showToast('✅ Wire connected!');
+    cbToast('✅ Wire connected!');
 });
 
 svg.addEventListener('mouseleave', () => {
@@ -1363,22 +1405,30 @@ svg.addEventListener('mouseleave', () => {
 // ==========================================
 // COMPONENT DRAGGING
 // ==========================================
-svg.addEventListener('mousemove', (e) => {
+svg.addEventListener('pointermove', (e) => {
     if (!draggingComp || mode !== 'select') return;
     const pt = getSVGPoint(e);
     const comp = components.find(c => c.id === draggingComp);
     if (!comp) return;
+    const was = comp.x + ',' + comp.y;
     comp.x = snapToGrid(pt.x - dragOffset.x);
     comp.y = snapToGrid(pt.y - dragOffset.y);
     // Keep in bounds
     comp.x = Math.max(0, Math.min(comp.x, svg.clientWidth - comp.w));
     comp.y = Math.max(10, Math.min(comp.y, svg.clientHeight - comp.h - 30));
-    renderComponent(comp);
+    if (was === comp.x + ',' + comp.y) return;
+    dragMoved = true;
+    const g = document.getElementById('g_' + comp.id);
+    if (g) g.setAttribute('transform', `translate(${comp.x}, ${comp.y})`);
     updateWirePositions(comp);
 });
 
-svg.addEventListener('mouseup', () => { draggingComp = null; });
-svg.addEventListener('mouseleave', () => { draggingComp = null; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(n => svg.addEventListener(n, () => { draggingComp = null; }));
+
+// Touch screens have no drag and drop from the list, so one tap adds the part
+document.querySelectorAll('.palette-item').forEach(el => el.addEventListener('click', (e) => {
+    if (e.pointerType === 'touch') addComponent(el.dataset.type);
+}));
 
 function updateWirePositions(comp) {
     const terminals = getTerminals(comp);
@@ -1409,14 +1459,14 @@ function toggleSimulation() {
 }
 
 function startSimulation() {
-    if (components.length === 0) { showToast('⚠️ Add components first!'); return; }
+    if (components.length === 0) { cbToast('⚠️ Add components first!'); return; }
     isSimulating = true;
     const btn = document.getElementById('btnRun');
     btn.classList.add('running');
     document.getElementById('runIcon').className = 'bi bi-stop-fill';
     document.getElementById('runLabel').textContent = 'Stop';
     runSimulation();
-    showToast('⚡ Circuit simulation started!');
+    cbToast('⚡ Circuit simulation started!');
 }
 
 function stopSimulation() {
@@ -1427,7 +1477,7 @@ function stopSimulation() {
     document.getElementById('runLabel').textContent = 'Run Circuit';
     // Reset all
     components.forEach(c => { c.lit = false; c.current = 0; if (c.type !== 'battery') c.voltage = undefined; });
-    wires.forEach(w => { w.live = false; });
+    wires.forEach(w => { w.live = false; w.short = false; });
     updateReadings(0, 0, 0, false);
     rerenderAll();
 }
@@ -1438,110 +1488,24 @@ function runSimulation() {
     rerenderAll();
 }
 
+const PART_KIND = { battery: 'battery', bulb: 'load', resistor: 'load', switch: 'switch', ammeter: 'ammeter', voltmeter: 'voltmeter' };
+
 function analyzeCircuit() {
-    const batteries = components.filter(c => c.type === 'battery');
-    const bulbs     = components.filter(c => c.type === 'bulb');
-    const switches  = components.filter(c => c.type === 'switch');
-    const resistors = components.filter(c => c.type === 'resistor');
-    const ammeters  = components.filter(c => c.type === 'ammeter');
-    const voltmeters = components.filter(c => c.type === 'voltmeter');
-
-    if (batteries.length === 0) {
-        return { valid: false, reason: 'No battery in circuit', voltage: 0, current: 0, resistance: 0 };
-    }
-
-    // Check for open switches
-    const openSwitches = switches.filter(s => !s.closed);
-    if (openSwitches.length > 0 && switches.length > 0) {
-        const allSwitchesOpen = switches.every(s => !s.closed);
-        if (allSwitchesOpen) {
-            return { valid: false, reason: 'Switch is open — circuit broken', voltage: 0, current: 0, resistance: 0 };
-        }
-    }
-
-    // Build adjacency graph from wires
-    // Determine if components are in series or parallel using topology
-    const adjMap = buildAdjacency();
-    const { isConnected, circuitType } = detectCircuitTopology(adjMap);
-
-    if (!isConnected) {
-        return { valid: false, reason: 'Incomplete circuit — not all components connected', voltage: 0, current: 0, resistance: 0 };
-    }
-
-    // Calculate total voltage
-    const totalVoltage = batteries.reduce((sum, b) => sum + (b.voltage || 6), 0);
-
-    // Calculate total resistance
-    const loadResistors = [...bulbs, ...resistors];
-    let totalResistance = 0;
-
-    if (circuitType === 'series' || loadResistors.length <= 1) {
-        // Series: R_total = R1 + R2 + ...
-        totalResistance = loadResistors.reduce((sum, r) => sum + (r.resistance || 10), 0);
-        if (totalResistance === 0) totalResistance = 0.1;
-        const totalCurrent = totalVoltage / totalResistance;
-        // Each component gets full current, voltage divides
-        loadResistors.forEach(r => {
-            r.current = totalCurrent;
-            r.voltage = totalCurrent * (r.resistance || 10);
-            if (r.type === 'bulb') r.lit = true;
-        });
-        ammeters.forEach(a => { a.current = totalCurrent; });
-        voltmeters.forEach(v => { v.voltage = totalVoltage; });
-        wires.forEach(w => { w.live = true; });
-        return { valid: true, circuitType: 'Series', voltage: totalVoltage, current: totalCurrent, resistance: totalResistance };
-    } else {
-        // Parallel: 1/R_total = 1/R1 + 1/R2 + ...
-        let invR = loadResistors.reduce((sum, r) => sum + 1 / (r.resistance || 10), 0);
-        totalResistance = invR > 0 ? 1 / invR : 0.1;
-        const totalCurrent = totalVoltage / totalResistance;
-        // Each component gets full voltage, current divides
-        loadResistors.forEach(r => {
-            r.voltage = totalVoltage;
-            r.current = totalVoltage / (r.resistance || 10);
-            if (r.type === 'bulb') r.lit = true;
-        });
-        ammeters.forEach(a => { a.current = totalCurrent; });
-        voltmeters.forEach(v => { v.voltage = totalVoltage; });
-        wires.forEach(w => { w.live = true; });
-        return { valid: true, circuitType: 'Parallel', voltage: totalVoltage, current: totalCurrent, resistance: totalResistance };
-    }
-}
-
-function buildAdjacency() {
-    const adj = {};
-    components.forEach(c => { adj[c.id] = new Set(); });
-    wires.forEach(w => {
-        if (adj[w.fromComp] && adj[w.toComp]) {
-            adj[w.fromComp].add(w.toComp);
-            adj[w.toComp].add(w.fromComp);
-        }
+    // The calculation itself is in assets/js/circuit_solver.js
+    const r = solveCircuit(
+        components.map(c => ({ id: c.id, kind: PART_KIND[c.type], a: c.id + '_L', b: c.id + '_R', volts: c.voltage, ohms: c.resistance, closed: c.closed })),
+        wires.map(w => ({ id: w.id, a: w.fromId, b: w.toId }))
+    );
+    const on = r.state === 'ok';
+    components.forEach(c => {
+        const p = r.part[c.id];
+        c.current = r.state === 'short' ? 0 : p.amps;
+        if (c.type !== 'battery') c.voltage = r.state === 'short' ? 0 : p.volts;
+        c.lit = on && c.type === 'bulb' && p.amps > 0.001;
+        c.power = p.amps * p.amps * (c.resistance || 0);
     });
-    return adj;
-}
-
-function detectCircuitTopology(adjMap) {
-    const ids = components.map(c => c.id);
-    if (ids.length === 0) return { isConnected: false, circuitType: 'unknown' };
-
-    // BFS connectivity check
-    const visited = new Set();
-    const queue = [ids[0]];
-    visited.add(ids[0]);
-    while (queue.length > 0) {
-        const curr = queue.shift();
-        (adjMap[curr] || new Set()).forEach(nb => {
-            if (!visited.has(nb)) { visited.add(nb); queue.push(nb); }
-        });
-    }
-    const isConnected = visited.size === ids.length;
-
-    // Determine series vs parallel:
-    // If any component node has degree > 2 → parallel branches exist
-    const maxDegree = Math.max(...Object.values(adjMap).map(s => s.size));
-    const circuitType = maxDegree > 2 ? 'parallel' : 'series';
-
-    return { isConnected, circuitType };
+    wires.forEach(w => { w.live = r.link[w.id] > 0 && r.state !== 'none'; w.short = r.state === 'short' && r.link[w.id] > 200; });
+    return { valid: on, short: r.state === 'short', circuitType: r.type, voltage: r.volts, current: r.amps, resistance: r.ohms, reason: r.reason };
 }
 
 function updateReadingsFromResult(result) {
@@ -1550,12 +1514,12 @@ function updateReadingsFromResult(result) {
     if (!result.valid) {
         updateReadings(0, 0, 0, false);
         status.className = 'circuit-status';
-        statusText.textContent = result.reason || 'Circuit open';
+        statusText.textContent = (result.short ? '⚠️ ' : '') + (result.reason || 'Open circuit');
         return;
     }
     updateReadings(result.voltage, result.current, result.resistance, true);
     status.className = 'circuit-status closed';
-    statusText.textContent = `Circuit CLOSED — ${result.circuitType} (${result.voltage.toFixed(1)}V)`;
+    statusText.textContent = `Circuit closed: ${result.circuitType} (${result.voltage.toFixed(1)}V)`;
 
     document.getElementById('readType').textContent = result.circuitType;
     document.getElementById('readType').className = 'reading-value';
@@ -1592,7 +1556,7 @@ function updateReadings(v, i, r, isOn) {
 // AUTO-ARRANGE
 // ==========================================
 function autoArrangeCircuit() {
-    if (components.length === 0) { showToast('⚠️ No components to arrange'); return; }
+    if (components.length === 0) { cbToast('⚠️ No components to arrange'); return; }
     const cx = svg.clientWidth / 2;
     const cy = svg.clientHeight / 2;
     const batteries = components.filter(c => c.type === 'battery');
@@ -1600,15 +1564,16 @@ function autoArrangeCircuit() {
 
     // Place battery at left-center
     batteries.forEach((b, i) => {
-        b.x = 80; b.y = snapToGrid(cy - 25 + i * 70);
+        b.x = svg.clientWidth < 480 ? 15 : 80; b.y = snapToGrid(cy - 25 + i * 70);
     });
 
     // Arrange others in a row/grid
-    const cols = Math.ceil(Math.sqrt(others.length));
+    const startX = svg.clientWidth < 480 ? 120 : 220;
+    const cols = Math.max(1, Math.min(Math.ceil(Math.sqrt(others.length)), Math.floor((svg.clientWidth - startX) / 120)));
     others.forEach((c, i) => {
         const col = i % cols;
         const row = Math.floor(i / cols);
-        c.x = snapToGrid(220 + col * 120);
+        c.x = snapToGrid(startX + col * 120);
         c.y = snapToGrid(cy - 60 + row * 100);
     });
 
@@ -1627,68 +1592,42 @@ function autoArrangeCircuit() {
     });
 
     rerenderAll();
-    showToast('✨ Components arranged!');
+    cbToast('✨ Components arranged!');
 }
 
 // ==========================================
 // QUICK CIRCUIT TEMPLATES
 // ==========================================
-function loadSeriesTemplate() {
-    clearAll();
-    // Battery
-    addComponent('battery', 60, 150);
-    addComponent('switch', 200, 150);
-    addComponent('bulb', 330, 130);
-    addComponent('bulb', 460, 130);
-    addComponent('ammeter', 590, 150);
+function loadTemplate(parts, links, message) {
+    if (!clearAll()) return;
+    // Places are a share of the canvas, so the circuit fits on every screen
+    const W = svg.clientWidth, H = Math.min(svg.clientHeight, 480);
+    parts.forEach(([type, px, py]) => {
+        const d = COMP_DEFS[type];
+        addComponent(type, snapToGrid(Math.max(5, Math.min(W * px - d.w / 2, W - d.w - 5))), snapToGrid(H * py - d.h / 2));
+    });
+    links.forEach(([a, sideA, b, sideB]) => {
+        const from = components[a], to = components[b];
+        const f = getTerminals(from).find(t => t.id === from.id + '_' + sideA), t = getTerminals(to).find(x => x.id === to.id + '_' + sideB);
+        wires.push({ id: newId(), fromId: f.id, fromComp: from.id, toId: t.id, toComp: to.id, x1: f.x, y1: f.y, x2: t.x, y2: t.y, live: false });
+    });
+    renderAllWires();
+    updateCounts();
+    cbToast(message);
+}
 
-    setTimeout(() => {
-        // Connect in series: battery_R → switch_L, switch_R → bulb1_L, bulb1_R → bulb2_L, bulb2_R → ammeter_L, ammeter_R → battery_L
-        const [bat, sw, b1, b2, am] = components;
-        const addW = (fromId, toId, fromComp, toComp) => {
-            const ft = getTerminals(fromComp).find(t => t.id === fromId);
-            const tt = getTerminals(toComp).find(t => t.id === toId);
-            if (!ft || !tt) return;
-            wires.push({ id: newId(), fromId, fromComp: fromComp.id, toId, toComp: toComp.id, x1: ft.x, y1: ft.y, x2: tt.x, y2: tt.y, live: false });
-        };
-        addW(bat.id+'_R', sw.id+'_L', bat, sw);
-        addW(sw.id+'_R', b1.id+'_L', sw, b1);
-        addW(b1.id+'_R', b2.id+'_L', b1, b2);
-        addW(b2.id+'_R', am.id+'_L', b2, am);
-        addW(am.id+'_R', bat.id+'_L', am, bat);
-        renderAllWires();
-        updateCounts();
-        showToast('📋 Series circuit loaded! Toggle the switch to run.');
-    }, 100);
+function loadSeriesTemplate() {
+    loadTemplate(
+        [['battery', 0.3, 0.75], ['switch', 0.15, 0.3], ['bulb', 0.5, 0.25], ['bulb', 0.85, 0.25], ['ammeter', 0.7, 0.75]],
+        [[0, 'R', 4, 'L'], [4, 'R', 3, 'R'], [3, 'L', 2, 'R'], [2, 'L', 1, 'R'], [1, 'L', 0, 'L']],
+        '📋 Series circuit loaded! Press Run, then click the switch.');
 }
 
 function loadParallelTemplate() {
-    clearAll();
-    addComponent('battery', 60, 180);
-    addComponent('switch', 200, 180);
-    addComponent('bulb', 370, 100);
-    addComponent('bulb', 370, 240);
-    addComponent('ammeter', 510, 180);
-
-    setTimeout(() => {
-        const [bat, sw, b1, b2, am] = components;
-        const addW = (fromId, toId, fromComp, toComp) => {
-            const ft = getTerminals(fromComp).find(t => t.id === fromId);
-            const tt = getTerminals(toComp).find(t => t.id === toId);
-            if (!ft || !tt) return;
-            wires.push({ id: newId(), fromId, fromComp: fromComp.id, toId, toComp: toComp.id, x1: ft.x, y1: ft.y, x2: tt.x, y2: tt.y, live: false });
-        };
-        // battery+ → switch → both bulbs in parallel
-        addW(bat.id+'_R', sw.id+'_L', bat, sw);
-        addW(sw.id+'_R', b1.id+'_L', sw, b1);
-        addW(sw.id+'_R', b2.id+'_L', sw, b2);
-        addW(b1.id+'_R', am.id+'_L', b1, am);
-        addW(b2.id+'_R', am.id+'_L', b2, am);
-        addW(am.id+'_R', bat.id+'_L', am, bat);
-        renderAllWires();
-        updateCounts();
-        showToast('📋 Parallel circuit loaded! Toggle the switch to run.');
-    }, 100);
+    loadTemplate(
+        [['battery', 0.3, 0.85], ['switch', 0.18, 0.35], ['bulb', 0.6, 0.2], ['bulb', 0.6, 0.5], ['ammeter', 0.75, 0.85]],
+        [[0, 'R', 4, 'L'], [4, 'R', 2, 'R'], [4, 'R', 3, 'R'], [2, 'L', 1, 'R'], [3, 'L', 1, 'R'], [1, 'L', 0, 'L']],
+        '📋 Parallel circuit loaded! Press Run, then click the switch.');
 }
 
 // ==========================================
@@ -1719,7 +1658,7 @@ function updateHint() {
 // KEYBOARD SHORTCUTS
 // ==========================================
 document.addEventListener('keydown', (e) => {
-    if (document.activeElement.tagName === 'INPUT') return;
+    if (document.activeElement.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'w' || e.key === 'W') setMode('wire');
     if (e.key === 's' || e.key === 'S') setMode('select');
     if (e.key === 'd' || e.key === 'D') setMode('delete');
@@ -1729,23 +1668,5 @@ document.addEventListener('keydown', (e) => {
 });
 
 </script>
-
-<!-- Template Quick-Start Bar (below header) -->
-<div style="background:rgba(10,20,14,0.9); border-bottom:1px solid rgba(255,255,255,0.07); padding:8px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-    <span style="font-size:0.7rem; color:#555; text-transform:uppercase; letter-spacing:1px; font-weight:600;">Quick Templates:</span>
-    <button class="btn-circuit" onclick="loadSeriesTemplate()">
-        <i class="bi bi-arrow-right"></i> Series Circuit
-    </button>
-    <button class="btn-circuit" onclick="loadParallelTemplate()">
-        <i class="bi bi-diagram-3"></i> Parallel Circuit
-    </button>
-    <span style="font-size:0.65rem; color:#444; margin-left:auto;">
-        Shortcuts: <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">W</kbd> Wire &nbsp;
-        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">S</kbd> Select &nbsp;
-        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">D</kbd> Delete &nbsp;
-        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">R</kbd> Run &nbsp;
-        <kbd style="background:#1e293b;color:#94a3b8;padding:1px 5px;border-radius:3px;font-size:0.6rem;">Del</kbd> Remove Selected
-    </span>
-</div>
 
 <?php include_once '../includes/footer.php'; ?>

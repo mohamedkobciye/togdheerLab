@@ -58,7 +58,7 @@ include_once '../includes/header.php';
                                 <div class="p-3 rounded glass-panel border border-light-subtle exp-item" data-title="<?php echo strtolower($exp['title']); ?>">
                                     <h6 class="fw-bold mb-2 text-dark-emphasis"><?php echo htmlspecialchars($exp['title']); ?></h6>
                                     <p class="small text-muted mb-3"><?php echo htmlspecialchars(substr($exp['objectives'], 0, 70)) . '...'; ?></p>
-                                    <a href="/togdheerLab/experiments/view.php?slug=<?php echo $exp['slug']; ?>" class="btn btn-sm btn-grad w-100">Perform Experiment</a>
+                                    <a href="<?php echo BASE; ?>/experiments/view.php?slug=<?php echo $exp['slug']; ?>" class="btn btn-sm btn-grad w-100">Perform Experiment</a>
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>

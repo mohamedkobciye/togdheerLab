@@ -28,7 +28,7 @@ include_once '../includes/header.php';
             <h1 class="h2 mb-0 font-weight-bold text-success" style="color: var(--primary-color) !important;">Admin Control Center</h1>
             <p class="text-muted mb-0">Hidden development panel. Configure core laboratories contents below.</p>
         </div>
-        <a href="/togdheerLab/index.php" class="btn btn-outline-custom"><i class="bi bi-box-arrow-right"></i> View Website</a>
+        <a href="<?php echo BASE; ?>/index.php" class="btn btn-outline-custom"><i class="bi bi-box-arrow-right"></i> View Website</a>
     </div>
 
     <!-- Stats Grid -->

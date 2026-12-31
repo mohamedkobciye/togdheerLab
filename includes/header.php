@@ -7,18 +7,18 @@
     <title><?php echo isset($pageTitle) ? $pageTitle . " | Orbit International College" : "Orbit International College"; ?></title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="/togdheerLab/assets/images/logo/orbit-icon.png">
+    <link rel="icon" type="image/png" href="<?php echo BASE; ?>/assets/images/logo/orbit-icon.png">
     
     <!-- Local Fonts -->
-    <link rel="stylesheet" href="/togdheerLab/assets/vendor/fonts.css">
+    <link rel="stylesheet" href="<?php echo BASE; ?>/assets/vendor/fonts.css">
     
     <!-- Bootstrap 5 CSS -->
-    <link href="/togdheerLab/assets/vendor/bootstrap.min.css" rel="stylesheet">
+    <link href="<?php echo BASE; ?>/assets/vendor/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="/togdheerLab/assets/vendor/bootstrap-icons.css">
+    <link rel="stylesheet" href="<?php echo BASE; ?>/assets/vendor/bootstrap-icons.css">
     
     <!-- Custom Style Sheet -->
-    <link rel="stylesheet" href="/togdheerLab/assets/css/style.css?v=4">
+    <link rel="stylesheet" href="<?php echo BASE; ?>/assets/css/style.css?v=4">
     <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light')}catch(e){}</script>
 </head>
 <body>

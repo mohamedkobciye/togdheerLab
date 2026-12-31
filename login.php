@@ -4,8 +4,8 @@ require_once 'includes/auth.php';
 auth_session();
 
 $next = $_POST['next'] ?? $_GET['next'] ?? '';
-if (!is_string($next) || !preg_match('#^/togdheerLab/admin/([a-z]+\.php)?$#', $next)) {
-    $next = '/togdheerLab/admin/index.php';
+if (!is_string($next) || !preg_match('#^' . preg_quote(BASE, '#') . '/admin/([a-z]+\.php)?$#', $next)) {
+    $next = BASE . '/admin/index.php';
 }
 if (current_admin()) { header('Location: ' . $next); exit(); }
 
@@ -101,7 +101,7 @@ include 'includes/site_top.php';
         <?php if ($error): ?><div class="login-error" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
 
         <?php if ($ready && (!$setup || $isLocal)): ?>
-        <form method="post" action="/togdheerLab/login.php">
+        <form method="post" action="<?php echo BASE; ?>/login.php">
             <input type="hidden" name="csrf" value="<?php echo csrf_token(); ?>">
             <input type="hidden" name="next" value="<?php echo htmlspecialchars($next); ?>">
             <label for="username">Username</label>
@@ -115,7 +115,7 @@ include 'includes/site_top.php';
             <button type="submit" class="site-btn w-100"><?php echo $setup ? 'Create account' : 'Login'; ?></button>
         </form>
         <?php endif; ?>
-        <a class="login-back" href="/togdheerLab/home.php">Go to the labs without logging in</a>
+        <a class="login-back" href="<?php echo BASE; ?>/home.php">Go to the labs without logging in</a>
     </div>
 </main>
 <?php include 'includes/site_bottom.php'; ?>

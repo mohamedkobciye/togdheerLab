@@ -27,40 +27,40 @@ include_once 'includes/header.php';
     <div class="carousel-inner">
         <!-- Slide 1: Physics/General -->
         <div class="carousel-item active">
-            <div class="hero-slide" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('/togdheerLab/assets/images/slider/slide1.jpg') no-repeat center center; background-size: cover;">
+            <div class="hero-slide" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('<?php echo BASE; ?>/assets/images/slider/slide1.jpg') no-repeat center center; background-size: cover;">
                 <div class="hero-content">
-                    <img src="/togdheerLab/assets/images/logo/orbit.png" alt="Orbit International College logo" width="100" class="mb-3 float-animation">
+                    <img src="<?php echo BASE; ?>/assets/images/logo/orbit.png" alt="Orbit International College logo" width="100" class="mb-3 float-animation">
                     <h1 class="display-3 text-white">Orbit International College</h1>
                     <p class="lead mb-4">Empowering students through virtual scientific exploration, visual simulation, and analytical thinking.</p>
                     <div class="d-flex justify-content-center gap-3">
-                        <a href="/togdheerLab/experiments/index.php" class="btn btn-grad btn-lg">Explore Simulations</a>
-                        <a href="/togdheerLab/about.php" class="btn btn-outline-light rounded-pill btn-lg px-4">About School</a>
+                        <a href="<?php echo BASE; ?>/experiments/index.php" class="btn btn-grad btn-lg">Explore Simulations</a>
+                        <a href="<?php echo BASE; ?>/about.php" class="btn btn-outline-light rounded-pill btn-lg px-4">About School</a>
                     </div>
                 </div>
             </div>
         </div>
         <!-- Slide 2: Chemistry -->
         <div class="carousel-item">
-            <div class="hero-slide" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('/togdheerLab/assets/images/slider/slide2.jpg') no-repeat center center; background-size: cover;">
+            <div class="hero-slide" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('<?php echo BASE; ?>/assets/images/slider/slide2.jpg') no-repeat center center; background-size: cover;">
                 <div class="hero-content">
                     <h1 class="display-3 text-white">Virtual Chemistry Lab</h1>
                     <p class="lead mb-4">Mix chemicals, observe organic and inorganic bonding structures, and balance complex reactions safely in 3D.</p>
                     <div class="d-flex justify-content-center gap-3">
-                        <a href="/togdheerLab/chemistry/index.php" class="btn btn-grad btn-lg">Open Chemistry</a>
-                        <a href="/togdheerLab/quizzes/quiz.php" class="btn btn-outline-light rounded-pill btn-lg px-4">Take Chemistry Quiz</a>
+                        <a href="<?php echo BASE; ?>/chemistry/index.php" class="btn btn-grad btn-lg">Open Chemistry</a>
+                        <a href="<?php echo BASE; ?>/quizzes/quiz.php" class="btn btn-outline-light rounded-pill btn-lg px-4">Take Chemistry Quiz</a>
                     </div>
                 </div>
             </div>
         </div>
         <!-- Slide 3: Math -->
         <div class="carousel-item">
-            <div class="hero-slide" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('/togdheerLab/assets/images/slider/slide3.jpg') no-repeat center center; background-size: cover;">
+            <div class="hero-slide" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('<?php echo BASE; ?>/assets/images/slider/slide3.jpg') no-repeat center center; background-size: cover;">
                 <div class="hero-content">
                     <h1 class="display-3 text-white">Interactive Mathematics</h1>
                     <p class="lead mb-4">Plot dynamic equations, construct complex geometric shapes, and master calculus through visual modules.</p>
                     <div class="d-flex justify-content-center gap-3">
-                        <a href="/togdheerLab/mathematics/index.php" class="btn btn-grad btn-lg">Start Plotting</a>
-                        <a href="/togdheerLab/calculators.php" class="btn btn-outline-light rounded-pill btn-lg px-4">Scientific Calculator</a>
+                        <a href="<?php echo BASE; ?>/mathematics/index.php" class="btn btn-grad btn-lg">Start Plotting</a>
+                        <a href="<?php echo BASE; ?>/calculators.php" class="btn btn-outline-light rounded-pill btn-lg px-4">Scientific Calculator</a>
                     </div>
                 </div>
             </div>
@@ -102,7 +102,7 @@ include_once 'includes/header.php';
                     </div>
                     <h4 class="card-title text-success font-weight-bold mb-3" style="color: var(--primary-color) !important;">Physics</h4>
                     <p class="card-text text-muted flex-grow-1">Study mechanics, electric circuits, electromagnetic waves, and optics through responsive simulations.</p>
-                    <a href="/togdheerLab/physics/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
+                    <a href="<?php echo BASE; ?>/physics/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
                 </div>
             </div>
             <!-- Chemistry -->
@@ -113,7 +113,7 @@ include_once 'includes/header.php';
                     </div>
                     <h4 class="card-title text-success font-weight-bold mb-3" style="color: var(--primary-color) !important;">Chemistry</h4>
                     <p class="card-text text-muted flex-grow-1">Explore elements, balance chemical equations, run titration experiments, and explore molecules.</p>
-                    <a href="/togdheerLab/chemistry/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
+                    <a href="<?php echo BASE; ?>/chemistry/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
                 </div>
             </div>
             <!-- Biology -->
@@ -124,7 +124,7 @@ include_once 'includes/header.php';
                     </div>
                     <h4 class="card-title text-success font-weight-bold mb-3" style="color: var(--primary-color) !important;">Biology</h4>
                     <p class="card-text text-muted flex-grow-1">Observe cellular models, run microscope simulations, and analyze human anatomy systems.</p>
-                    <a href="/togdheerLab/biology/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
+                    <a href="<?php echo BASE; ?>/biology/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
                 </div>
             </div>
             <!-- Mathematics -->
@@ -135,7 +135,7 @@ include_once 'includes/header.php';
                     </div>
                     <h4 class="card-title text-success font-weight-bold mb-3" style="color: var(--primary-color) !important;">Mathematics</h4>
                     <p class="card-text text-muted flex-grow-1">Plot analytical graphs, solve mathematical matrices, construct geometry, and master formulas.</p>
-                    <a href="/togdheerLab/mathematics/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
+                    <a href="<?php echo BASE; ?>/mathematics/index.php" class="btn btn-outline-custom mt-3">Enter Lab</a>
                 </div>
             </div>
         </div>
@@ -199,7 +199,7 @@ include_once 'includes/header.php';
                             <h5 class="mb-1 font-weight-bold text-dark-emphasis"><?php echo htmlspecialchars($exp['title']); ?></h5>
                             <p class="mb-0 text-muted small"><?php echo htmlspecialchars(substr($exp['objectives'], 0, 100)) . '...'; ?></p>
                         </div>
-                        <a href="/togdheerLab/experiments/view.php?slug=<?php echo $exp['slug']; ?>" class="btn btn-grad shrink-0">Open Lab</a>
+                        <a href="<?php echo BASE; ?>/experiments/view.php?slug=<?php echo $exp['slug']; ?>" class="btn btn-grad shrink-0">Open Lab</a>
                     </div>
                 <?php 
                     endforeach; 

@@ -1,5 +1,6 @@
 <?php
 // C:\xampp\htdocs\togdheerLab\experiments\view.php
+require_once '../includes/auth.php';
 require_once '../includes/db_connect.php';
 
 $slug = isset($_GET['slug']) ? $_GET['slug'] : '';
@@ -14,7 +15,7 @@ try {
 }
 
 if (!$exp) {
-    header("Location: /togdheerLab/experiments/index.php");
+    header("Location: " . BASE . "/experiments/index.php");
     exit();
 }
 
@@ -46,7 +47,7 @@ include_once '../includes/header.php';
         <div class="col-lg-9 col-md-11">
             <!-- Navigation Back & Utilities -->
             <div class="d-flex justify-content-between align-items-center mb-4 btn-no-print">
-                <a href="/togdheerLab/experiments/index.php" class="btn btn-outline-custom"><i class="bi bi-arrow-left"></i> Back to Catalog</a>
+                <a href="<?php echo BASE; ?>/experiments/index.php" class="btn btn-outline-custom"><i class="bi bi-arrow-left"></i> Back to Catalog</a>
                 <div class="d-flex gap-2">
                     <button onclick="window.print();" class="btn btn-grad"><i class="bi bi-printer-fill me-1"></i> Print Lab Report</button>
                 </div>
@@ -57,7 +58,7 @@ include_once '../includes/header.php';
                 <!-- Branding Header for Printable Reports -->
                 <div class="d-flex justify-content-between align-items-center border-bottom pb-4 mb-4">
                     <div class="d-flex align-items-center gap-3">
-                        <img src="/togdheerLab/assets/images/logo/orbit.png" alt="Orbit International College logo" width="60">
+                        <img src="<?php echo BASE; ?>/assets/images/logo/orbit.png" alt="Orbit International College logo" width="60">
                         <div>
                             <h4 class="fw-bold mb-0 text-success" style="color: var(--primary-color) !important;">Orbit International College</h4>
                             <small class="text-muted">Virtual Science Laboratory Record</small>
@@ -101,7 +102,7 @@ include_once '../includes/header.php';
                     <div class="p-4 rounded glass-panel border border-light-subtle my-5 text-center btn-no-print">
                         <h6 class="fw-bold mb-2">Ready to run the simulation?</h6>
                         <p class="text-muted small mb-3">Interact with variables, adjust parameters, and observe physical feedback live.</p>
-                        <a href="<?php echo htmlspecialchars($exp['simulation_url']); ?>" class="btn btn-grad px-4 py-2"><i class="bi bi-play-circle-fill me-1"></i> Launch Simulator</a>
+                        <a href="<?php echo htmlspecialchars(site_url($exp['simulation_url'])); ?>" class="btn btn-grad px-4 py-2"><i class="bi bi-play-circle-fill me-1"></i> Launch Simulator</a>
                     </div>
                 <?php endif; ?>
 

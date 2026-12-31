@@ -300,7 +300,7 @@ function drawCertificate(percent) {
 
     // School Logo (Draw simple SVG or custom styling placeholder)
     const logoImg = new Image();
-    logoImg.src = '/togdheerLab/assets/images/logo/orbit.png';
+    logoImg.src = '<?php echo BASE; ?>/assets/images/logo/orbit.png';
     logoImg.onload = function() {
         ctx.drawImage(logoImg, canvas.width / 2 - 35, 45, 70, 70);
         

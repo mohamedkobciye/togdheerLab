@@ -13,7 +13,7 @@ include_once 'includes/header.php';
 
     <div class="row g-5 align-items-center mb-5">
         <div class="col-lg-6 text-center">
-            <img src="/togdheerLab/assets/images/logo/orbit.png" alt="Orbit International College logo" class="img-fluid float-animation" style="max-height:300px;">
+            <img src="<?php echo BASE; ?>/assets/images/logo/orbit.png" alt="Orbit International College logo" class="img-fluid float-animation" style="max-height:300px;">
         </div>
         <div class="col-lg-6">
             <h3 class="font-weight-bold text-success" style="color: var(--primary-color) !important;">Our History & Mission</h3>

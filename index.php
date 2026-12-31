@@ -1,8 +1,9 @@
 <?php
 // C:\xampp\htdocs\togdheerLab\index.php
 // Public landing page. The lab home page (with the side menu) is home.php.
+require_once __DIR__ . '/includes/auth.php';
 $siteTitle = 'Orbit International College | Virtual Science Lab';
-$img = '/togdheerLab/assets/images/landing/';
+$img = BASE . '/assets/images/landing/';
 
 // [folder, name, picture, alt text, description, [[link, label], ...]]
 $labs = [
@@ -65,7 +66,7 @@ include 'includes/site_top.php';
                 <h1>Run the experiment, <em>see the science</em></h1>
                 <p>Physics, chemistry, biology and maths experiments you can repeat as many times as you need. It is free, and students don't need an account.</p>
                 <div class="actions">
-                    <a class="site-btn" href="/togdheerLab/home.php">Open the labs</a>
+                    <a class="site-btn" href="<?php echo BASE; ?>/home.php">Open the labs</a>
                     <a class="site-btn site-btn-ghost" href="#experiments">Browse experiments</a>
                 </div>
             </div>
@@ -111,9 +112,9 @@ include 'includes/site_top.php';
                         <span class="tag"><?php echo $name; ?></span>
                     </div>
                     <div class="lab-body">
-                        <h3><a href="/togdheerLab/<?php echo $slug; ?>/index.php"><?php echo $name; ?> laboratory</a></h3>
+                        <h3><a href="<?php echo BASE; ?>/<?php echo $slug; ?>/index.php"><?php echo $name; ?> laboratory</a></h3>
                         <p><?php echo $text; ?></p>
-                        <div class="chips"><?php foreach ($topics as [$url, $label]): ?><a class="chip" href="/togdheerLab/<?php echo htmlspecialchars($url); ?>"><?php echo htmlspecialchars($label); ?></a><?php endforeach; ?></div>
+                        <div class="chips"><?php foreach ($topics as [$url, $label]): ?><a class="chip" href="<?php echo BASE; ?>/<?php echo htmlspecialchars($url); ?>"><?php echo htmlspecialchars($label); ?></a><?php endforeach; ?></div>
                     </div>
                 </article>
                 <?php endforeach; ?>
@@ -150,7 +151,7 @@ include 'includes/site_top.php';
                     <input type="range" id="phRange" min="0" max="14" step="1" value="11">
                     <div class="ph-ends"><span>0 acid</span><span>7 neutral</span><span>14 alkali</span></div>
                 </div>
-                <a class="bench-link" href="/togdheerLab/chemistry/index.php?topic=acids">Open the full pH experiment</a>
+                <a class="bench-link" href="<?php echo BASE; ?>/chemistry/index.php?topic=acids">Open the full pH experiment</a>
             </div>
         </div>
     </section>
@@ -167,13 +168,13 @@ include 'includes/site_top.php';
             </div>
             <div class="exp-grid">
                 <?php foreach ($experiments as [$g, $url, $pic, $title, $note, $label]): ?>
-                <a class="exp" data-g="<?php echo $g; ?>" href="/togdheerLab/<?php echo htmlspecialchars($url); ?>">
+                <a class="exp" data-g="<?php echo $g; ?>" href="<?php echo BASE; ?>/<?php echo htmlspecialchars($url); ?>">
                     <span class="exp-img"><img src="<?php echo $img . $pic; ?>.webp" alt="" loading="lazy"></span>
                     <span class="exp-body"><strong><?php echo htmlspecialchars($title); ?></strong><small><?php echo htmlspecialchars($note); ?></small><span class="cat"><?php echo $label; ?></span></span>
                 </a>
                 <?php endforeach; ?>
             </div>
-            <p class="more"><a class="site-btn site-btn-ghost" href="/togdheerLab/experiments/index.php">See all experiments</a></p>
+            <p class="more"><a class="site-btn site-btn-ghost" href="<?php echo BASE; ?>/experiments/index.php">See all experiments</a></p>
         </div>
     </section>
 
@@ -182,9 +183,9 @@ include 'includes/site_top.php';
         <div class="wrap">
             <div class="sec-head rv"><div><span class="eyebrow">After the experiment</span><h2>Keep your results</h2></div></div>
             <div class="podium">
-                <a class="pod pod1 rv" href="/togdheerLab/experiments/index.php"><img src="<?php echo $img; ?>report.webp" alt="" loading="lazy"><h3>Print the lab report</h3><p>Aim, theory, materials, procedure and conclusion on a printable report.</p></a>
-                <a class="pod pod2 rv" href="/togdheerLab/quizzes/quiz.php"><img src="<?php echo $img; ?>certificate.webp" alt="" loading="lazy"><h3>Earn a certificate</h3><p>Five questions in three minutes. Score 60% or more to download it.</p></a>
-                <a class="pod pod3 rv" href="/togdheerLab/calculators.php"><img src="<?php echo $img; ?>calculator.webp" alt="" loading="lazy"><h3>Check your numbers</h3><p>Scientific calculator, unit converter and percentage calculator.</p></a>
+                <a class="pod pod1 rv" href="<?php echo BASE; ?>/experiments/index.php"><img src="<?php echo $img; ?>report.webp" alt="" loading="lazy"><h3>Print the lab report</h3><p>Aim, theory, materials, procedure and conclusion on a printable report.</p></a>
+                <a class="pod pod2 rv" href="<?php echo BASE; ?>/quizzes/quiz.php"><img src="<?php echo $img; ?>certificate.webp" alt="" loading="lazy"><h3>Earn a certificate</h3><p>Five questions in three minutes. Score 60% or more to download it.</p></a>
+                <a class="pod pod3 rv" href="<?php echo BASE; ?>/calculators.php"><img src="<?php echo $img; ?>calculator.webp" alt="" loading="lazy"><h3>Check your numbers</h3><p>Scientific calculator, unit converter and percentage calculator.</p></a>
             </div>
         </div>
     </section>
@@ -198,8 +199,8 @@ include 'includes/site_top.php';
                     <h2>See the current, not only the formula</h2>
                     <p>Change the cell voltage or lamp resistance and every ammeter updates at once. Switch between series and parallel to compare how the current divides.</p>
                     <div class="actions">
-                        <a class="site-btn site-btn-gold" href="/togdheerLab/physics/index.php?topic=current_series_parallel">Try the circuit</a>
-                        <a class="site-btn site-btn-line" href="/togdheerLab/physics/circuit_builder.php">Build your own</a>
+                        <a class="site-btn site-btn-gold" href="<?php echo BASE; ?>/physics/index.php?topic=current_series_parallel">Try the circuit</a>
+                        <a class="site-btn site-btn-line" href="<?php echo BASE; ?>/physics/circuit_builder.php">Build your own</a>
                     </div>
                 </div>
                 <img src="<?php echo $img; ?>circuit.webp" width="1500" height="791" alt="Series circuit simulator with two lamps, three ammeters and live current readings" loading="lazy">
@@ -215,9 +216,9 @@ include 'includes/site_top.php';
                 <h2>Teach with it in class</h2>
                 <p>Show an experiment on a projector, or let students repeat it on their own after the lesson. Log in to manage experiments, quiz questions, videos and downloads.</p>
                 <?php if (current_admin()): ?>
-                <a class="site-btn site-btn-gold" href="/togdheerLab/admin/index.php">Open the admin panel</a>
+                <a class="site-btn site-btn-gold" href="<?php echo BASE; ?>/admin/index.php">Open the admin panel</a>
                 <?php else: ?>
-                <a class="site-btn site-btn-gold" href="/togdheerLab/login.php">Teacher login</a>
+                <a class="site-btn site-btn-gold" href="<?php echo BASE; ?>/login.php">Teacher login</a>
                 <?php endif; ?>
             </div>
             <div class="faq rv">
@@ -239,7 +240,7 @@ include 'includes/site_top.php';
                 <h2>Have a question?</h2>
                 <p class="lead">Ask about an experiment, a quiz or using the lab with your class. Your message goes to the college's admin panel.</p>
             </div>
-            <form class="form rv" method="post" action="/togdheerLab/contact.php">
+            <form class="form rv" method="post" action="<?php echo BASE; ?>/contact.php">
                 <div class="row2">
                     <label>Name<input name="name" maxlength="100" autocomplete="name" required></label>
                     <label>Email<input type="email" name="email" maxlength="100" autocomplete="email" required></label>

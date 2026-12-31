@@ -193,7 +193,7 @@ include_once '../includes/header.php';
                         </div>
                         <div class="col-12">
                             <label class="form-label font-weight-bold small">Simulator Redirect Path (Internal redirection URL)</label>
-                            <input type="text" name="simulation_url" id="formSimUrl" class="form-control" placeholder="/togdheerLab/physics/index.php?topic=electricity">
+                            <input type="text" name="simulation_url" id="formSimUrl" class="form-control" placeholder="<?php echo BASE; ?>/physics/index.php?topic=electricity">
                         </div>
                     </div>
                 </div>

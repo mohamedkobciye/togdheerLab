@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/auth.php';
+require_setup_access();
 // C:\xampp\htdocs\togdheerLab\database\generate_30_experiments.php
 require_once __DIR__ . '/../includes/db_connect.php';
 
